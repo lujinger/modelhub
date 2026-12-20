@@ -2,9 +2,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
+from src.db.base import engine
 
 settings = get_settings()
 setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is_production)
@@ -36,10 +39,19 @@ app.add_middleware(
 )
 
 
-@app.get("/health", tags=["system"])
+@app.get("/api/health", tags=["system"])
 async def health():
-    """健康检查：部署与负载均衡探活用。"""
-    return {"status": "ok", "app": settings.APP_NAME, "env": settings.APP_ENV}
+    """健康检查：免认证 + 探库（SELECT 1），见 03 契约 §1。"""
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("health check: db probe failed")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "db": "down", "version": settings.APP_VERSION},
+        )
+    return {"status": "ok", "db": "ok", "version": settings.APP_VERSION}
 
 
 @app.get("/", tags=["system"])

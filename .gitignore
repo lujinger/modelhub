@@ -17,6 +17,7 @@ env/
 *.key
 
 # 数据与模型权重（大文件不入仓库）
+*.db
 data/
 storage/
 outputs/

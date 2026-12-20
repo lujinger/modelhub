@@ -1,10 +1,11 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from src.core import exceptions as exc
 from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
@@ -41,6 +42,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(exc.AppError)
+async def _app_error_handler(request: Request, e: exc.AppError):
+    """领域异常统一转为 {"detail": ...}，对齐 03 契约错误格式（不泄露堆栈）。"""
+    return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
 
 
 @app.get("/api/health", tags=["system"])

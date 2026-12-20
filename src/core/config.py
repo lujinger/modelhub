@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # 认证
     JWT_SECRET: str = "change-me-in-production"
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     # 文件存储
     STORAGE_ROOT: str = "./storage"

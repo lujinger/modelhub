@@ -1,4 +1,5 @@
 """数据模型契约测试：锁定 02 数据模型契约的 users 表结构，无需连库（纯元数据校验）。"""
+import src.models  # noqa: F401  触发模型注册到 Base.metadata，使测试自包含
 from src.db.base import Base
 
 EXPECTED_COLUMNS = {

@@ -9,6 +9,7 @@ from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
 from src.db.migrate import run_migrations_on_startup
+import src.models  # noqa: F401  触发模型注册到 Base.metadata，不依赖迁移是否执行
 
 settings = get_settings()
 setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is_production)

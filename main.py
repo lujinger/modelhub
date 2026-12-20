@@ -8,6 +8,7 @@ from sqlalchemy import text
 from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
+from src.db.migrate import run_migrations_on_startup
 
 settings = get_settings()
 setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is_production)
@@ -15,8 +16,10 @@ setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """应用生命周期：启动/关闭时打点，后续可在此预热模型、建立连接池。"""
+    """应用生命周期：非生产启动时自动 alembic 迁移到 head（开箱即跑且 dev/prod 一致）。"""
     logger.info(f"Starting {settings.APP_NAME} | env={settings.APP_ENV} debug={settings.DEBUG}")
+    if not settings.is_production:
+        await run_migrations_on_startup()
     yield
     logger.info("Shutting down application")
 

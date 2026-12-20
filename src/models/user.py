@@ -2,14 +2,19 @@
 from datetime import datetime
 
 from sqlalchemy import BigInteger, Boolean, DateTime, String, func, text
+from sqlalchemy.dialects import sqlite
 from sqlalchemy.orm import Mapped, mapped_column
+
+# 主键 id：PG 用 BIGINT，SQLite 必须渲染为 INTEGER 才触发 rowid 自增
+# （SQLite 仅认 INTEGER PRIMARY KEY 为自增别名，BIGINT 会导致 NOT NULL 失败）
+_PK = BigInteger().with_variant(sqlite.INTEGER(), "sqlite")
 
 from src.db.base import Base
 
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(_PK, primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)

@@ -1,0 +1,46 @@
+"""应用配置管理：基于 pydantic-settings，支持 .env 与多环境隔离。"""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=True,
+    )
+
+    # 应用
+    APP_NAME: str = "modelhub"
+    APP_ENV: str = "dev"  # dev / test / prod
+    DEBUG: bool = True
+    HOST: str = "0.0.0.0"
+    PORT: int = 8000
+
+    # 数据库（本地默认 SQLite，生产通过环境变量切 PostgreSQL，见 D-002）
+    DATABASE_URL: str = "sqlite+aiosqlite:///./dev.db"
+
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # 认证
+    JWT_SECRET: str = "change-me-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # 文件存储
+    STORAGE_ROOT: str = "./storage"
+
+    # 模型服务
+    DEFAULT_MODEL: str = "baseline"
+    MODEL_REGISTRY_PATH: str = "./configs/models.yaml"
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV == "prod"
+
+@lru_cache
+def get_settings() -> Settings:
+    """单例配置：进程内只读取一次 .env，避免重复 IO。"""
+    return Settings()

@@ -1,0 +1,43 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 环境变量与密钥
+.env
+.env.local
+*.pem
+*.key
+
+# 数据与模型权重（大文件不入仓库）
+data/
+storage/
+outputs/
+*.pth
+*.pt
+*.npy
+*.ckpt
+
+# 日志
+logs/
+*.log
+
+# 测试与覆盖率
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+
+# 操作系统
+.DS_Store
+Thumbs.db

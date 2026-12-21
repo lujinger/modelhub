@@ -1,0 +1,4 @@
+"""routers 聚合导出：在 main.py 统一挂载。"""
+from src.routers.auth import router as auth_router
+
+__all__ = ["auth_router"]

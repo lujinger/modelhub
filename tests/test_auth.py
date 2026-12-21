@@ -56,6 +56,18 @@ def test_login_returns_token(client: TestClient):
     assert body["expires_in"] == 3600
     assert isinstance(body["access_token"], str) and len(body["access_token"]) > 0
 
+# 回归：Swagger UI OAuth2 授权走 form-encoded，必须也能登录成功（不复发 Authorize 422）
+def test_login_via_form_encoded_returns_token(client: TestClient):
+    _register(client)
+    resp = client.post(
+        "/api/v1/auth/login",
+        data={"username": "alice", "password": "Passw0rd!"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["token_type"] == "bearer"
+    assert isinstance(body["access_token"], str) and len(body["access_token"]) > 0
+
 # T7：错误密码返回 401 且不泄露用户是否存在
 def test_login_wrong_password_401_no_enumeration(client: TestClient):
     _register(client)

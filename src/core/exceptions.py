@@ -29,3 +29,15 @@ class AccountDisabled(AppError):
 
 class NotAuthenticated(AppError):
     status_code = 401
+
+
+class ModelNotFound(AppError):
+    """模型不存在（name 未在注册表中），见 04 契约 §5.4。"""
+
+    status_code = 404
+
+
+class ModelUnavailable(AppError):
+    """模型存在但权重缺失，不可激活，见 04 契约 §5.4。"""
+
+    status_code = 409

@@ -50,6 +50,39 @@ async def _clean_tables():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_registry():
+    """每个测试前重置注册表：重新加载 YAML，激活模型回到 default_active，
+    避免 activate 类测试的内存态污染后续用例（D-007 内存态的测试隔离）。"""
+    from src.services.model_registry import get_registry
+
+    get_registry().reload()
+    yield
+
+
+@pytest.fixture()
+def auth_headers(db_session):
+    """签发一个有效用户的 Bearer token，供需认证的接口测试复用。"""
+    import asyncio
+
+    from src.core.security import create_access_token
+    from src.schemas.user import UserCreate
+    from src.services import auth_service
+
+    async def _make():
+        try:
+            user = await auth_service.register(
+                db_session,
+                UserCreate(username="tester", email="tester@example.com", password="Passw0rd!"),
+            )
+        except Exception:
+            user = await auth_service.get_user_by_username(db_session, "tester")
+        return create_access_token(user.id)
+
+    token = asyncio.get_event_loop().run_until_complete(_make())
+    return {"Authorization": f"Bearer {token}"}
+
+
 @pytest.fixture()
 def client():
     """带应用生命周期的测试客户端（触发 startup/shutdown 事件）。"""

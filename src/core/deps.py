@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.base import get_db
 from src.services import auth_service
+from src.services.model_registry import get_registry as _get_registry
 
 # auto_error=False：未带 token 时不自动抛 FastAPI 的 401，
 # 由我们统一抛 NotAuthenticated，保证 detail 文案与 03 契约完全一致。
@@ -19,3 +20,8 @@ async def get_current_user(
 
         raise exc.NotAuthenticated("not authenticated")
     return await auth_service.get_current_user(db, token)
+
+
+def get_registry():
+    """注入模型注册表单例（进程级，激活状态为内存态，见 D-007）。"""
+    return _get_registry()

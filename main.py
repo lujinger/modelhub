@@ -10,6 +10,7 @@ from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
 from src.db.migrate import run_migrations_on_startup
+from src.routers import auth_router
 import src.models  # noqa: F401  触发模型注册到 Base.metadata，不依赖迁移是否执行
 
 settings = get_settings()
@@ -48,6 +49,9 @@ app.add_middleware(
 async def _app_error_handler(request: Request, e: exc.AppError):
     """领域异常统一转为 {"detail": ...}，对齐 03 契约错误格式（不泄露堆栈）。"""
     return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+
+
+app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 
 
 @app.get("/api/health", tags=["system"])

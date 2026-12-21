@@ -1,0 +1,31 @@
+"""领域异常：与 HTTP 层解耦。
+
+service 抛出 AppError 子类，main.py 的统一处理器再转为 {"detail": ...} 响应。
+这样业务逻辑不依赖 FastAPI，可独立单测，且错误格式全项目一致（见 03 契约）。
+"""
+
+class AppError(Exception):
+    """所有业务异常的基类。"""
+
+    status_code: int = 400
+
+    def __init__(self, detail: str):
+        self.detail = detail
+        super().__init__(detail)
+
+class DuplicateUsername(AppError):
+    status_code = 409
+
+class DuplicateEmail(AppError):
+    status_code = 409
+
+class InvalidCredentials(AppError):
+    """用户名不存在 或 密码错误，统一用此异常——防止用户名枚举（见 03 契约）。"""
+
+    status_code = 401
+
+class AccountDisabled(AppError):
+    status_code = 403
+
+class NotAuthenticated(AppError):
+    status_code = 401

@@ -1,10 +1,17 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
+from src.core import exceptions as exc
 from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
+from src.db.base import engine
+from src.db.migrate import run_migrations_on_startup
+from src.routers import auth_router
+import src.models  # noqa: F401  触发模型注册到 Base.metadata，不依赖迁移是否执行
 
 settings = get_settings()
 setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is_production)
@@ -12,8 +19,10 @@ setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """应用生命周期：启动/关闭时打点，后续可在此预热模型、建立连接池。"""
+    """应用生命周期：非生产启动时自动 alembic 迁移到 head（开箱即跑且 dev/prod 一致）。"""
     logger.info(f"Starting {settings.APP_NAME} | env={settings.APP_ENV} debug={settings.DEBUG}")
+    if not settings.is_production:
+        await run_migrations_on_startup()
     yield
     logger.info("Shutting down application")
 
@@ -36,10 +45,28 @@ app.add_middleware(
 )
 
 
-@app.get("/health", tags=["system"])
+@app.exception_handler(exc.AppError)
+async def _app_error_handler(request: Request, e: exc.AppError):
+    """领域异常统一转为 {"detail": ...}，对齐 03 契约错误格式（不泄露堆栈）。"""
+    return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+
+
+app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
+
+
+@app.get("/api/health", tags=["system"])
 async def health():
-    """健康检查：部署与负载均衡探活用。"""
-    return {"status": "ok", "app": settings.APP_NAME, "env": settings.APP_ENV}
+    """健康检查：免认证 + 探库（SELECT 1），见 03 契约 §1。"""
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("health check: db probe failed")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "db": "down", "version": settings.APP_VERSION},
+        )
+    return {"status": "ok", "db": "ok", "version": settings.APP_VERSION}
 
 
 @app.get("/", tags=["system"])

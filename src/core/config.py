@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     # 应用
     APP_NAME: str = "modelhub"
+    APP_VERSION: str = "v0.1.0"
     APP_ENV: str = "dev"  # dev / test / prod
     DEBUG: bool = True
     HOST: str = "0.0.0.0"
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     # 认证
     JWT_SECRET: str = "change-me-in-production"
     JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
     # 文件存储
     STORAGE_ROOT: str = "./storage"

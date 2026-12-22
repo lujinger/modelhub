@@ -41,3 +41,15 @@ class ModelUnavailable(AppError):
     """模型存在但权重缺失，不可激活，见 04 契约 §5.4。"""
 
     status_code = 409
+
+
+class InvalidFile(AppError):
+    """上传文件非法（类型/大小），见 05 契约 §6.1。"""
+
+    status_code = 400
+
+
+class InferenceUnavailable(AppError):
+    """推理不可用（无激活模型/权重缺失/torch 缺失/加载失败），见 05 契约 §6.1。"""
+
+    status_code = 503

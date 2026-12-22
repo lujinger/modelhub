@@ -3,6 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main as main_module
+from src.core.config import get_settings
 
 # T1：健康检查免认证、探库成功返回 200 且响应体符合契约
 def test_health_ok_without_auth(client: TestClient):
@@ -11,7 +12,7 @@ def test_health_ok_without_auth(client: TestClient):
     body = resp.json()
     assert body["status"] == "ok"
     assert body["db"] == "ok"
-    assert body["version"] == "v0.1.0"
+    assert body["version"] == get_settings().APP_VERSION
     # 契约承诺：不泄露堆栈/敏感信息
     assert "detail" not in body or "Traceback" not in str(body)
 
@@ -31,4 +32,4 @@ def test_health_db_down_returns_503(client: TestClient, monkeypatch: pytest.Monk
     body = resp.json()
     assert body["status"] == "degraded"
     assert body["db"] == "down"
-    assert body["version"] == "v0.1.0"
+    assert body["version"] == get_settings().APP_VERSION

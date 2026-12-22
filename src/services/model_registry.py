@@ -61,6 +61,17 @@ class ModelRegistry:
                 raise exc.ModelNotFound("model not found")
             return self._to_info(name)
 
+    def get_raw(self, name: str) -> dict[str, Any] | None:
+        """取模型原始配置（含 weight_path/kwargs 等内部字段）；不存在返回 None。"""
+        with self._lock:
+            return self._models.get(name)
+
+    def is_available(self, name: str) -> bool:
+        """判断指定模型权重文件是否存在；模型不存在返回 False。"""
+        with self._lock:
+            cfg = self._models.get(name)
+            return bool(cfg) and self._is_available(cfg)
+
     # ---------- 激活 ----------
     def activate(self, name: str) -> str:
         """切换激活模型。失败抛异常前不改动 _active_name，天然回滚（04 契约 §5.3）。"""

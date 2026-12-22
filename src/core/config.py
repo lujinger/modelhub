@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # 应用
     APP_NAME: str = "modelhub"
-    APP_VERSION: str = "v0.1.0"
+    APP_VERSION: str = "v0.3.0"
     APP_ENV: str = "dev"  # dev / test / prod
     DEBUG: bool = True
     HOST: str = "0.0.0.0"
@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # 模型服务
     DEFAULT_MODEL: str = "baseline"
     MODEL_REGISTRY_PATH: str = "./configs/models.yaml"
+    MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 推理上传文件上限 10MB（05 契约 §6.1）
 
     @property
     def is_production(self) -> bool:

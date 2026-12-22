@@ -60,6 +60,15 @@ def _reset_registry():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_model_service():
+    """每个测试前卸载 ModelService 已加载的模型，避免加载态污染后续用例（D-013）。"""
+    from src.services.model_service import get_model_service
+
+    get_model_service().reload()
+    yield
+
+
 @pytest.fixture()
 def auth_headers(db_session):
     """签发一个有效用户的 Bearer token，供需认证的接口测试复用。"""

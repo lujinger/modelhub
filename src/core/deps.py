@@ -25,3 +25,11 @@ async def get_current_user(
 def get_registry():
     """注入模型注册表单例（进程级，激活状态为内存态，见 D-007）。"""
     return _get_registry()
+
+
+def get_model_service():
+    """注入 ModelService 单例（懒加载模型、热切换、线程安全，见 D-013）。
+    测试可通过 app.dependency_overrides[get_model_service] 替换为 mock。"""
+    from src.services.model_service import get_model_service as _gs
+
+    return _gs()

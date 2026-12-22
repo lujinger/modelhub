@@ -26,11 +26,10 @@ bcrypt==5.1.0
 # ---- Logging ----
 loguru==0.7.3
 
-# ---- Inference (optional, install only when a real model is needed) ----
-# torch==2.7.1
-# torchvision==0.22.1
-# numpy
-# opencv-python-headless
+# ---- Inference ----
+torch==2.7.1
+numpy==2.2.6
+opencv-python-headless==4.12.0.88
 
 # ---- Testing ----
 pytest==8.3.4

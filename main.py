@@ -10,7 +10,7 @@ from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
 from src.db.migrate import run_migrations_on_startup
-from src.routers import auth_router, models_router
+from src.routers import auth_router, inference_router, models_router
 import src.models  # noqa: F401  触发模型注册到 Base.metadata，不依赖迁移是否执行
 
 settings = get_settings()
@@ -53,6 +53,7 @@ async def _app_error_handler(request: Request, e: exc.AppError):
 
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(models_router, prefix="/api/v1/models", tags=["models"])
+app.include_router(inference_router, prefix="/api/v1/inference", tags=["inference"])
 
 
 @app.get("/api/health", tags=["system"])

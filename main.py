@@ -54,8 +54,11 @@ app.add_middleware(
 
 @app.exception_handler(exc.AppError)
 async def _app_error_handler(request: Request, e: exc.AppError):
-    """领域异常统一转为 {"detail": ...}，对齐 03 契约错误格式（不泄露堆栈）。"""
-    return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+    """领域异常统一转为 {"detail": ...}，对齐 03 契约错误格式（不泄露堆栈）。
+    headers（如 429 的 Retry-After）透传。"""
+    return JSONResponse(
+        status_code=e.status_code, content={"detail": e.detail}, headers=e.headers
+    )
 
 
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])

@@ -5,11 +5,13 @@
   GET  /api/v1/models/{name}           200  模型详情
   POST /api/v1/models/{name}/activate  200  切换激活模型
 """
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from src.core.deps import get_current_user, get_registry
+from src.db.base import get_db
 from src.models.user import User
 from src.schemas.model import ModelActivateOut, ModelInfo, ModelListOut
+from src.services.audit_service import log_audit
 from src.services.model_registry import ModelRegistry
 
 router = APIRouter()
@@ -32,8 +34,16 @@ async def get_model(
 @router.post("/{name}/activate", response_model=ModelActivateOut)
 async def activate_model(
     name: str,
-    _: User = Depends(get_current_user),
+    request: Request,
+    current_user: User = Depends(get_current_user),
     registry: ModelRegistry = Depends(get_registry),
+    db=Depends(get_db),
 ):
+    """切换激活模型：改变系统状态的管理动作，记审计（D-023）。"""
     active = registry.activate(name)
+    await log_audit(
+        db, "activate", user_id=current_user.id, target=name,
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
     return {"active": active}

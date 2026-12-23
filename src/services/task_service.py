@@ -55,7 +55,7 @@ class TaskService:
         await db.commit()
 
         self._backend.submit(task.id)  # 入队后立即返回，不等结果
-        return {"task_id": task.id, "status": "pending"}
+        return {"task_id": task.id, "status": "pending", "model": target}
 
     async def get_task(self, db: AsyncSession, task_id: str, user_id: int) -> dict:
         task = await db.get(InferenceTask, task_id)

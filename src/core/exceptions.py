@@ -5,12 +5,14 @@ service 抛出 AppError 子类，main.py 的统一处理器再转为 {"detail": 
 """
 
 class AppError(Exception):
-    """所有业务异常的基类。"""
+    """所有业务异常的基类。headers 供 429 等携带 Retry-After（06 §6.6）。"""
 
     status_code: int = 400
+    headers: dict | None = None
 
-    def __init__(self, detail: str):
+    def __init__(self, detail: str, headers: dict | None = None):
         self.detail = detail
+        self.headers = headers
         super().__init__(detail)
 
 class DuplicateUsername(AppError):
@@ -53,6 +55,21 @@ class InferenceUnavailable(AppError):
     """推理不可用（无激活模型/权重缺失/torch 缺失/加载失败），见 05 契约 §6.1。"""
 
     status_code = 503
+
+
+class RateLimited(AppError):
+    """触发限流，携带 Retry-After 头（D-021，06 §6.6）。"""
+
+    status_code = 429
+
+    def __init__(self, detail: str, retry_after: int = 60):
+        super().__init__(detail, headers={"Retry-After": str(retry_after)})
+
+
+class QuotaExceeded(AppError):
+    """超出每日推理配额（D-022，06 §6.6）。"""
+
+    status_code = 429
 
 
 class TaskNotFound(AppError):

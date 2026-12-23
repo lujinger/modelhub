@@ -69,6 +69,15 @@ def _reset_model_service():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _disable_rate_limit(monkeypatch):
+    """测试默认关闭限流，避免既有契约测试被限流计数污染；test_rate_limit 自行开启。"""
+    from src.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "RATE_LIMIT_ENABLED", False)
+    yield
+
+
 @pytest.fixture()
 def auth_headers(db_session):
     """签发一个有效用户的 Bearer token，供需认证的接口测试复用。"""

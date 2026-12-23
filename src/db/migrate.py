@@ -51,6 +51,12 @@ async def _has_legacy_tables() -> bool:
 
 async def run_migrations_on_startup() -> None:
     """启动时迁移到 head。仅非生产调用；迁移失败让应用启动失败（fail-fast）。"""
+    # 测试环境由 conftest 的 create_all 负责建表（保证与模型定义一致），
+    # 这里跳过 alembic：否则 create_all 已建表但 alembic_version 残留旧版本戳，
+    # 会触发 upgrade 撞「table already exists」（两套建表机制在同库冲突）。
+    if get_settings().APP_ENV == "test":
+        return
+
     cfg = _make_config()
     head = ScriptDirectory.from_config(cfg).get_current_head()
     current = await _current_version()

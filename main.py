@@ -10,7 +10,9 @@ from src.core.config import get_settings
 from src.core.logging import logger, setup_logging
 from src.db.base import engine
 from src.db.migrate import run_migrations_on_startup
-from src.routers import auth_router, inference_router, models_router
+from src.routers import auth_router, inference_router, models_router, tasks_router
+from src.services.task_backend import get_task_backend
+from src.services.task_service import fail_hanging_tasks
 import src.models  # noqa: F401  触发模型注册到 Base.metadata，不依赖迁移是否执行
 
 settings = get_settings()
@@ -19,11 +21,16 @@ setup_logging(level="DEBUG" if settings.DEBUG else "INFO", json_logs=settings.is
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """应用生命周期：非生产启动时自动 alembic 迁移到 head（开箱即跑且 dev/prod 一致）。"""
+    """应用生命周期：非生产自动迁移 → 启动任务后端 → 扫描悬挂任务 → 关闭时停止后端。"""
     logger.info(f"Starting {settings.APP_NAME} | env={settings.APP_ENV} debug={settings.DEBUG}")
     if not settings.is_production:
         await run_migrations_on_startup()
+    # 异步任务后端：启动线程池；把重启前残留的 pending/running 任务标 failed（不静默悬挂，D-018）
+    backend = get_task_backend()
+    backend.start()
+    await fail_hanging_tasks()
     yield
+    backend.stop()
     logger.info("Shutting down application")
 
 
@@ -54,6 +61,7 @@ async def _app_error_handler(request: Request, e: exc.AppError):
 app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(models_router, prefix="/api/v1/models", tags=["models"])
 app.include_router(inference_router, prefix="/api/v1/inference", tags=["inference"])
+app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["tasks"])
 
 
 @app.get("/api/health", tags=["system"])

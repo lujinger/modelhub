@@ -5,18 +5,37 @@
   GET  /api/v1/inference/status   200  模型加载状态（不触发加载）
 """
 from fastapi import APIRouter, Depends, File, Query, UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession  # noqa: F401  (保留导入习惯一致性)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core import exceptions as exc
 from src.core.config import get_settings
-from src.core.deps import get_current_user, get_model_service
+from src.core.deps import get_current_user, get_model_service, get_task_service
+from src.db.base import get_db
 from src.models.user import User
 from src.schemas.inference import InferenceOut, InferenceStatus
+from src.schemas.task import AsyncInferenceOut
 from src.services.model_service import ModelService
+from src.services.task_service import TaskService
 
 router = APIRouter()
 
 _ALLOWED_CONTENT_TYPES = {"image/png", "image/jpeg", "image/jpg", "image/tiff"}
+
+
+async def _read_valid_image(file: UploadFile) -> bytes:
+    """同步/异步推理共用的入口校验：类型 + 大小 + 非空。业务无关，放控制器层。"""
+    if file.content_type not in _ALLOWED_CONTENT_TYPES:
+        raise exc.InvalidFile("invalid file type")
+    max_size = get_settings().MAX_UPLOAD_SIZE
+    if file.size is not None and file.size > max_size:
+        raise exc.InvalidFile("file too large")
+    image_bytes = await file.read()
+    if len(image_bytes) > max_size:
+        raise exc.InvalidFile("file too large")
+    if not image_bytes:
+        raise exc.InvalidFile("invalid file type")
+    return image_bytes
+
 
 @router.post("", response_model=InferenceOut)
 async def infer(
@@ -25,22 +44,22 @@ async def infer(
     _: User = Depends(get_current_user),
     service: ModelService = Depends(get_model_service),
 ):
-    """同步推理：上传图像 → 当前激活模型分割 → base64 PNG 掩码。"""
-    # 入口校验：类型 + 大小（业务无关，放控制器层）
-    if file.content_type not in _ALLOWED_CONTENT_TYPES:
-        raise exc.InvalidFile("invalid file type")
-
-    max_size = get_settings().MAX_UPLOAD_SIZE
-    if file.size is not None and file.size > max_size:
-        raise exc.InvalidFile("file too large")
-
-    image_bytes = await file.read()
-    if len(image_bytes) > max_size:
-        raise exc.InvalidFile("file too large")
-    if not image_bytes:
-        raise exc.InvalidFile("invalid file type")
-
+    """同步推理：上传图像 → 当前激活模型分割 → base64 PNG 掩码（v0.3.0 行为保留，D-017）。"""
+    image_bytes = await _read_valid_image(file)
     return await service.infer(image_bytes, model_name=model)
+
+
+@router.post("/async", response_model=AsyncInferenceOut, status_code=202)
+async def infer_async(
+    file: UploadFile = File(...),
+    model: str | None = Query(default=None, description="覆盖激活模型，留空用当前 active"),
+    user: User = Depends(get_current_user),
+    task_service: TaskService = Depends(get_task_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """异步推理：提交任务立即返回 task_id，后台执行，GET /tasks/{id} 轮询（06 §6.1）。"""
+    image_bytes = await _read_valid_image(file)
+    return await task_service.submit(db, user.id, image_bytes, model_name=model)
 
 @router.get("/status", response_model=InferenceStatus)
 async def inference_status(

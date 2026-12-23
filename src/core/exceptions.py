@@ -53,3 +53,15 @@ class InferenceUnavailable(AppError):
     """推理不可用（无激活模型/权重缺失/torch 缺失/加载失败），见 05 契约 §6.1。"""
 
     status_code = 503
+
+
+class TaskNotFound(AppError):
+    """任务不存在 或 不属于当前用户，统一返 404——防止任务枚举（D-020）。"""
+
+    status_code = 404
+
+
+class TaskNotFinished(AppError):
+    """下载结果时任务尚未成功完成，见 06 契约 §6.4。"""
+
+    status_code = 409

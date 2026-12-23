@@ -33,3 +33,24 @@ def get_model_service():
     from src.services.model_service import get_model_service as _gs
 
     return _gs()
+
+
+def get_task_service():
+    """注入 TaskService 单例（提交/查询任务，见 06 契约）。"""
+    from src.services.task_service import get_task_service as _gs
+
+    return _gs()
+
+
+def get_storage():
+    """注入存储后端（LocalStorage，路径隔离，见 D-019）。每次读取 settings 以支持测试 monkeypatch。"""
+    from src.core.storage import LocalStorage
+
+    return LocalStorage(get_settings().STORAGE_ROOT)
+
+
+def get_task_backend():
+    """注入任务后端单例（InProcessTaskBackend，见 D-016），由 main lifespan 启停。"""
+    from src.services.task_backend import get_task_backend as _gb
+
+    return _gb()

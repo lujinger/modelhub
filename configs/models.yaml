@@ -1,6 +1,6 @@
 # modelhub 模型注册表（事实源，见 04 契约）
 # 权重 .pth 外置不入库（D-006）；v0.2.0 先用绝对路径，v0.3.0 抽象权重根目录
-# params_m=百万参数, flops_g=十亿次浮点运算；v0.2.0 占位，v0.3.0 实测回填
+# params_m=百万参数, flops_g=十亿次浮点运算（input_size=256x256, batch=1）；已由 scripts/measure_model_stats.py 实测回填
 default_active: baseline
 
 models:
@@ -13,8 +13,8 @@ models:
     weight_path: E:\retina_segmentation_app\outputs\unet_best.pth
     in_channels: 1
     out_channels: 1
-    params_m: 31.0
-    flops_g: 31.04
+    params_m: 13.394
+    flops_g: 61.690
     input_size: [256, 256]
 
   - name: attention
@@ -28,8 +28,8 @@ models:
       att_positions: ["x3", "x4"]
     in_channels: 1
     out_channels: 1
-    params_m: 31.5
-    flops_g: 31.04
+    params_m: 13.477
+    flops_g: 62.767
     input_size: [256, 256]
 
   - name: mobile
@@ -41,6 +41,6 @@ models:
     weight_path: E:\retina_segmentation_app\outputs\mobilenet_unet_best.pth
     in_channels: 1
     out_channels: 1
-    params_m: 1.8
-    flops_g: 3.5
+    params_m: 1.548
+    flops_g: 7.434
     input_size: [256, 256]

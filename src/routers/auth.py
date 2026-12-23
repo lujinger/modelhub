@@ -9,11 +9,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.deps import get_current_user
+from src.core.deps import get_current_user, rate_limit_by_ip
 from src.db.base import get_db
 from src.models.user import User
 from src.schemas.user import Token, UserCreate, UserLogin, UserOut
 from src.services import auth_service
+from src.services.audit_service import log_audit
 
 router = APIRouter()
 
@@ -49,20 +50,41 @@ async def _login_credentials(request: Request):
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
-    """注册：免认证。响应体由 UserOut 保证不含 password_hash（T3 锁定）。"""
+async def register(
+    request: Request,
+    user_in: UserCreate,
+    db: AsyncSession = Depends(get_db),
+    _: None = Depends(rate_limit_by_ip),
+):
+    """注册：免认证，按 IP 限流。响应体由 UserOut 保证不含 password_hash（T3 锁定）。"""
     user = await auth_service.register(db, user_in)
+    await log_audit(
+        db, "register", user_id=user.id, target=user.username,
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
     return user
 
 @router.post("/login", response_model=Token)
 async def login(
+    request: Request,
     creds: tuple[str, str] = Depends(_login_credentials),
     db: AsyncSession = Depends(get_db),
+    _: None = Depends(rate_limit_by_ip),
 ):
-    """登录：免认证。同时接受 JSON body（03 契约）与 form-encoded（Swagger UI 授权）。
-    用户名不存在与密码错误抛同一异常，防枚举（T7 锁定）。"""
-    username, password = creds
-    user = await auth_service.authenticate(db, username, password)
+    """登录：免认证，按 IP 限流防暴力破解。成功与失败都记审计（T44），防枚举仍统一异常。"""
+    username, _password = creds
+    ip = request.client.host if request.client else None
+    ua = request.headers.get("user-agent")
+    try:
+        user = await auth_service.authenticate(db, username, _password)
+    except Exception:
+        # 失败也留痕：撞库迹象可在审计中追溯（不泄露是否存在，detail 只含 success=False）
+        await log_audit(db, "login", target=username, ip=ip, user_agent=ua,
+                        detail={"success": False})
+        raise
+    await log_audit(db, "login", user_id=user.id, target=username, ip=ip, user_agent=ua,
+                    detail={"success": True})
     return auth_service.issue_token(user)
 
 @router.get("/me", response_model=UserOut)

@@ -115,3 +115,15 @@ def test_no_default_active_falls_back(tmp_path):
     reg = ModelRegistry(registry_path=str(cfg))
     assert reg.active_name() == "only"
     assert reg.list_models()[0]["is_active"] is True
+
+# T21：模型规模指标已实测回填（非空且为正），锁死「新增模型必须填 params_m/flops_g」
+def test_model_stats_are_backfilled(client: TestClient, auth_headers):
+    resp = client.get("/api/v1/models", headers=auth_headers)
+    assert resp.status_code == 200
+    for m in resp.json()["models"]:
+        assert m["params_m"] is not None and m["params_m"] > 0, (
+            f"{m['name']} 的 params_m 未回填"
+        )
+        assert m["flops_g"] is not None and m["flops_g"] > 0, (
+            f"{m['name']} 的 flops_g 未回填"
+        )

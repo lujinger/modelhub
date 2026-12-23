@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # 应用
     APP_NAME: str = "modelhub"
-    APP_VERSION: str = "v0.3.0"
+    APP_VERSION: str = "v0.4.0"
     APP_ENV: str = "dev"  # dev / test / prod
     DEBUG: bool = True
     HOST: str = "0.0.0.0"
@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     DEFAULT_MODEL: str = "baseline"
     MODEL_REGISTRY_PATH: str = "./configs/models.yaml"
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 推理上传文件上限 10MB（05 契约 §6.1）
+
+    # v0.4.0 异步与安全治理（06 契约）
+    RATE_LIMIT_ENABLED: bool = True          # 限流总开关（测试可关）
+    RATE_LIMIT_PER_MINUTE: int = 20          # 每用户每分钟推理请求上限（06 D-021）
+    DEFAULT_DAILY_QUOTA: int = 100           # 每用户每日推理次数上限（06 D-022）
+    TASK_WORKER_THREADS: int = 4             # InProcessTaskBackend 线程池大小（06 D-016）
 
     @property
     def is_production(self) -> bool:

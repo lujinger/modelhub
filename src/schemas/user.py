@@ -31,7 +31,26 @@ class UserOut(BaseModel):
     created_at: datetime
 
 class Token(BaseModel):
-    """登录成功响应。"""
+    """登录成功响应（v0.4.1 起含 refresh_token；新增字段为向后兼容增量，D-006）。"""
     access_token: str
     token_type: str = "bearer"
     expires_in: int
+    refresh_token: str
+
+
+class RefreshRequest(BaseModel):
+    """刷新请求：用 refresh token 换新 token 对。"""
+    refresh_token: str
+
+
+class RefreshResponse(BaseModel):
+    """刷新成功响应：轮换后的新 access + 新 refresh。"""
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    refresh_token: str
+
+
+class LogoutRequest(BaseModel):
+    """单设备登出请求：吊销指定 refresh token。"""
+    refresh_token: str

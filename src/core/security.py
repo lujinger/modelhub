@@ -50,3 +50,17 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         )
     except JWTError:
         return None
+
+# ---------- refresh token（opaque + 存哈希，07 契约 D-024） ----------
+import hashlib
+import secrets
+
+
+def generate_refresh_token() -> str:
+    """生成不透明随机串（43 字符，URL 安全），熵 ~256bit，防猜测。"""
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    """token → sha256 十六进制（64 字符）。DB 只存哈希，泄露库 ≠ 泄露 token。"""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

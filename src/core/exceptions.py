@@ -33,6 +33,12 @@ class NotAuthenticated(AppError):
     status_code = 401
 
 
+class InvalidRefreshToken(AppError):
+    """refresh token 无效/过期/已吊销/重放——统一用此异常，不区分原因防枚举（07 契约 D-027）。"""
+
+    status_code = 401
+
+
 class ModelNotFound(AppError):
     """模型不存在（name 未在注册表中），见 04 契约 §5.4。"""
 

@@ -13,7 +13,7 @@ from src.core.deps import get_current_user, rate_limit_by_ip
 from src.db.base import get_db
 from src.models.user import User
 from src.schemas.user import Token, UserCreate, UserLogin, UserOut
-from src.services import auth_service
+from src.services import auth_service, refresh_service
 from src.services.audit_service import log_audit
 
 router = APIRouter()
@@ -85,7 +85,11 @@ async def login(
         raise
     await log_audit(db, "login", user_id=user.id, target=username, ip=ip, user_agent=ua,
                     detail={"success": True})
-    return auth_service.issue_token(user)
+    token_data = auth_service.issue_token(user)
+    token_data["refresh_token"] = await refresh_service.issue_refresh(
+        db, user.id, ip=ip, ua=ua
+    )
+    return token_data
 
 @router.get("/me", response_model=UserOut)
 async def me(current_user: User = Depends(get_current_user)):

@@ -9,10 +9,20 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core import exceptions as exc
+from src.core.config import get_settings
 from src.core.deps import get_current_user, rate_limit_by_ip
 from src.db.base import get_db
 from src.models.user import User
-from src.schemas.user import Token, UserCreate, UserLogin, UserOut
+from src.schemas.user import (
+    LogoutRequest,
+    RefreshRequest,
+    RefreshResponse,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserOut,
+)
 from src.services import auth_service, refresh_service
 from src.services.audit_service import log_audit
 
@@ -95,3 +105,55 @@ async def login(
 async def me(current_user: User = Depends(get_current_user)):
     """获取当前用户：需 Bearer token。"""
     return current_user
+
+
+@router.post("/refresh", response_model=RefreshResponse)
+async def refresh(
+    request: Request,
+    body: RefreshRequest,
+    db: AsyncSession = Depends(get_db),
+    _: None = Depends(rate_limit_by_ip),
+):
+    """用 refresh token 换新 token 对（轮换，D-025）。免认证、按 IP 限流防爆破（T59）。
+    失败统一 401 不区分原因（D-027）；重放检测在内层触发全量吊销+审计，对外不暴露。"""
+    ip = request.client.host if request.client else None
+    ua = request.headers.get("user-agent")
+    try:
+        access, refresh_tok = await refresh_service.rotate(
+            db, body.refresh_token, ip=ip, ua=ua
+        )
+    except exc.InvalidRefreshToken:
+        # 失败留痕：detail 只含 success=False，不泄露具体原因（防枚举）
+        await log_audit(
+            db, "refresh", ip=ip, user_agent=ua, detail={"success": False}
+        )
+        raise
+    return {
+        "access_token": access,
+        "token_type": "bearer",
+        "expires_in": get_settings().ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        "refresh_token": refresh_tok,
+    }
+
+
+@router.post("/logout")
+async def logout(
+    body: LogoutRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """单设备登出：吊销指定 refresh token（D-028）。无效/越权统一 401 防枚举。"""
+    await refresh_service.revoke(db, body.refresh_token, user_id=current_user.id)
+    await log_audit(db, "logout", user_id=current_user.id, detail={"success": True})
+    return {"detail": "logged out"}
+
+
+@router.post("/logout-all")
+async def logout_all(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """全设备登出：吊销该用户全部 active refresh token（D-028）。"""
+    n = await refresh_service.revoke_all(db, current_user.id)
+    await log_audit(db, "logout_all", user_id=current_user.id, detail={"revoked": n})
+    return {"detail": "all sessions logged out"}

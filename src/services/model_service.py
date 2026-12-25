@@ -16,6 +16,7 @@ import time
 
 from src.core import exceptions as exc
 from src.core.logging import logger
+from src.core.metrics import observe_inference
 from src.models.predictors import TorchPredictor
 from src.models.predictors.preprocess import (
     encode_mask_png,
@@ -69,17 +70,21 @@ class ModelService:
                 logger.info(f"model loaded: {target}")
 
             start = time.perf_counter()
-            input_array, original_size = preprocess_for_inference(image_bytes, cfg)
-            mask = self._predictor.predict(input_array, original_size)
-            elapsed_ms = int((time.perf_counter() - start) * 1000)
-
-            return {
-                "model": target,
-                "elapsed_ms": elapsed_ms,
-                "input_size": cfg.get("input_size", [256, 256]),
-                "result": encode_mask_png(mask),
-                "result_format": "png",
-            }
+            success = False
+            try:
+                input_array, original_size = preprocess_for_inference(image_bytes, cfg)
+                mask = self._predictor.predict(input_array, original_size)
+                success = True
+                return {
+                    "model": target,
+                    "elapsed_ms": int((time.perf_counter() - start) * 1000),
+                    "input_size": cfg.get("input_size", [256, 256]),
+                    "result": encode_mask_png(mask),
+                    "result_format": "png",
+                }
+            finally:
+                # 推理埋点（成功/失败都记）：同步与异步共用此路径，指标自动全覆盖（08 §5）
+                observe_inference(target, success, int((time.perf_counter() - start) * 1000))
 
     def reload(self) -> None:
         """测试用：强制卸载已加载模型，下一次推理重新加载。"""

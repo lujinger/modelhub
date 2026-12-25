@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # 应用
     APP_NAME: str = "modelhub"
-    APP_VERSION: str = "v0.4.1"
+    APP_VERSION: str = "v0.5.0"
     APP_ENV: str = "dev"  # dev / test / prod
     DEBUG: bool = True
     HOST: str = "0.0.0.0"

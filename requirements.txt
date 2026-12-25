@@ -19,6 +19,9 @@ alembic==1.14.0
 # ---- Redis ----
 redis==5.2.1
 
+# ---- Observability ----
+prometheus-client==0.21.1
+
 # ---- Auth / security ----
 python-jose[cryptography]==3.3.0
 bcrypt==5.1.0

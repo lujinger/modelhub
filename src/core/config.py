@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     DEFAULT_MODEL: str = "baseline"
     MODEL_REGISTRY_PATH: str = "./configs/models.yaml"
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 推理上传文件上限 10MB（05 契约 §6.1）
+    # 权重基目录（D-030）：models.yaml 中的相对 weight_path 据此解析；
+    # 绝对路径原样用（向后兼容）。本地默认指向训练资产目录，容器通过环境变量覆盖为 /models。
+    MODEL_WEIGHTS_DIR: str | None = "E:\\retina_segmentation_app"
 
     # v0.4.0 异步与安全治理（06 契约）
     RATE_LIMIT_ENABLED: bool = True          # 限流总开关（测试可关）

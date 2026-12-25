@@ -35,6 +35,11 @@ class ModelRegistry:
         self._default_active = data.get("default_active")
         raw_models = data.get("models", []) or []
         self._models = {m["name"]: m for m in raw_models}
+        # 权重路径可移植化（D-030）：相对路径基于 MODEL_WEIGHTS_DIR 解析；绝对路径原样向后兼容
+        for cfg in self._models.values():
+            wp = cfg.get("weight_path")
+            if wp:
+                cfg["weight_path"] = self._resolve_weight_path(wp)
         self._active_name = self._resolve_initial_active()
         logger.info(
             f"model registry loaded: {len(self._models)} models, "
@@ -85,6 +90,19 @@ class ModelRegistry:
             return name
 
     # ---------- 内部 ----------
+    def _resolve_weight_path(self, weight_path: str) -> str:
+        """解析权重路径：绝对路径原样（向后兼容）；相对路径拼 MODEL_WEIGHTS_DIR。
+        防路径穿越：相对路径解析后若逃逸基目录则原样返回（必不存在 → 不可用，不加载任意文件）。"""
+        if os.path.isabs(weight_path):
+            return os.path.normpath(weight_path)
+        base = get_settings().MODEL_WEIGHTS_DIR or "."
+        base_real = os.path.realpath(base)
+        resolved = os.path.normpath(os.path.join(base_real, weight_path))
+        if resolved != base_real and not resolved.startswith(base_real + os.sep):
+            logger.warning(f"weight path escapes base dir, ignored: {weight_path}")
+            return weight_path
+        return resolved
+
     def _is_available(self, cfg: dict[str, Any]) -> bool:
         weight_path = cfg.get("weight_path")
         return bool(weight_path) and os.path.exists(weight_path)

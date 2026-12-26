@@ -1,0 +1,7 @@
+# Prometheus scrape config for modelhub /metrics (ASCII-only comments).
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: modelhub
+    static_configs:
+      - targets: ["app:8000"]

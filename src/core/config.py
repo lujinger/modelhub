@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     DEFAULT_DAILY_QUOTA: int = 100           # 每用户每日推理次数上限（06 D-022）
     TASK_WORKER_THREADS: int = 4             # InProcessTaskBackend 线程池大小（06 D-016）
 
+    # 部署（08 契约 D-033）：容器启动是否自动跑迁移；单实例默认开，生产多实例关
+    RUN_MIGRATIONS_ON_STARTUP: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.APP_ENV == "prod"

@@ -1,0 +1,38 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.so
+
+# Virtual env (do NOT copy hundreds of MB of local deps)
+.venv/
+venv/
+
+# Version control
+.git/
+.gitignore
+
+# Local data & secrets (never bake into image)
+.env
+.env.local
+*.db
+*.pth
+*.pt
+*.npy
+storage/
+data/
+outputs/
+logs/
+*.log
+
+# Test & docs (not needed at runtime; keeps image small)
+tests/
+docs/
+.pytest_cache/
+.coverage
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

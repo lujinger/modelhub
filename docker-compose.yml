@@ -1,0 +1,57 @@
+# modelhub minimal production-like stack: app + PostgreSQL + Redis.
+# Usage: copy .env.example to .env, set MODEL_WEIGHTS_HOST_DIR to your weights dir,
+# then: docker compose up -d
+# Comments are ASCII-only (project rule: non-.py config files must be pure ASCII).
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: prod
+      DEBUG: "false"
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/modelhub
+      REDIS_URL: redis://redis:6379/0
+      # D-030: relative weight_path resolved against this dir inside container
+      MODEL_WEIGHTS_DIR: /models
+      RUN_MIGRATIONS_ON_STARTUP: "true"
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      STORAGE_ROOT: /data/storage
+    volumes:
+      # Mount host weights into container (read-only). Override MODEL_WEIGHTS_HOST_DIR in .env.
+      - "${MODEL_WEIGHTS_HOST_DIR:-E:\\retina_segmentation_app}:/models:ro"
+      - storage_data:/data/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: modelhub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d modelhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage_data:
